@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "web-notebook": {
+      "command": "python",
+      "args": [
+        "/absolute/path/to/web-notebook-mcp/server.py",
+        "--transport",
+        "stdio"
+      ]
+    }
+  }
+}

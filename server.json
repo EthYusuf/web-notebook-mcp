@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.EthYusuf/web-notebook-mcp",
+  "title": "Web Notebook MCP",
+  "description": "Grounded webpage learning, inline [n] citations, and interactive MCP Apps study cards.",
+  "version": "1.0.0",
+  "websiteUrl": "https://github.com/EthYusuf/web-notebook-mcp",
+  "repository": {
+    "url": "https://github.com/EthYusuf/web-notebook-mcp",
+    "source": "github"
+  }
+}

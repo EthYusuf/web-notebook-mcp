@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Notebook Study Card</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: var(--color-background-primary, #ffffff);
+      --surface: var(--color-background-secondary, #f6f7f9);
+      --surface-hover: var(--color-background-tertiary, #eceff3);
+      --text: var(--color-text-primary, #14171a);
+      --text-muted: var(--color-text-secondary, #5a6573);
+      --border: var(--color-border-primary, #e2e6ec);
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --accent-text: #1d4ed8;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --ok-border: #86efac;
+      --bad: #b91c1c;
+      --bad-soft: #fef2f2;
+      --bad-border: #fca5a5;
+      --radius: 12px;
+      --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: var(--color-background-primary, #16181d);
+        --surface: var(--color-background-secondary, #1f232b);
+        --surface-hover: var(--color-background-tertiary, #282d37);
+        --text: var(--color-text-primary, #f3f4f6);
+        --text-muted: var(--color-text-secondary, #9ca3af);
+        --border: var(--color-border-primary, #2e3440);
+        --accent: #60a5fa;
+        --accent-soft: rgba(59, 130, 246, 0.16);
+        --accent-text: #93c5fd;
+        --ok: #4ade80;
+        --ok-soft: rgba(34, 197, 94, 0.14);
+        --ok-border: rgba(74, 222, 128, 0.45);
+        --bad: #f87171;
+        --bad-soft: rgba(239, 68, 68, 0.14);
+        --bad-border: rgba(248, 113, 113, 0.45);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: var(--color-background-primary, #16181d);
+      --surface: var(--color-background-secondary, #1f232b);
+      --surface-hover: var(--color-background-tertiary, #282d37);
+      --text: var(--color-text-primary, #f3f4f6);
+      --text-muted: var(--color-text-secondary, #9ca3af);
+      --border: var(--color-border-primary, #2e3440);
+      --accent: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --accent-text: #93c5fd;
+      --ok: #4ade80;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --ok-border: rgba(74, 222, 128, 0.45);
+      --bad: #f87171;
+      --bad-soft: rgba(239, 68, 68, 0.14);
+      --bad-border: rgba(248, 113, 113, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .domain-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 550;
+      padding: 7px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: var(--surface-hover);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--bg);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    .tldr {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+
+    .tldr-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-text);
+      margin-bottom: 4px;
+    }
+
+    .highlight-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .highlight-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .section-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .cite-btn {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 650;
+      cursor: pointer;
+      margin-left: 4px;
+      vertical-align: baseline;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .cite-btn:hover {
+      filter: brightness(0.95);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .concept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .concept-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .concept-term {
+      font-weight: 650;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .concept-def {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .quiz-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .quiz-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-q {
+      font-weight: 600;
+      font-size: 13.5px;
+      margin: 0;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .opt-btn {
+      text-align: left;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+    }
+
+    .opt-btn.correct {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      color: var(--ok);
+      font-weight: 600;
+    }
+
+    .opt-btn.wrong {
+      background: var(--bad-soft);
+      border-color: var(--bad-border);
+      color: var(--bad);
+    }
+
+    .explanation {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      padding-top: 4px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .citation-drawer {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      gap: 4px;
+      flex-direction: column;
+    }
+
+    .citation-drawer.open {
+      display: flex;
+    }
+
+    .drawer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 650;
+      color: var(--accent-text);
+    }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-hover);
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .empty {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .sublinks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sublink-chip {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="card" id="app">
+    <div class="empty">Loading study card from ingested source…</div>
+  </main>
+
+  <script>
+    (() => {
+      const state = {
+        data: null,
+        activeTab: "summary",
+        conceptFilter: "",
+        answers: {},
+        openCitationId: null,
+        hostRequestId: 1,
+        hostReady: false,
+      };
+
+      const esc = (value) =>
+        String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+
+      function applyTheme(theme) {
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.setAttribute("data-theme", theme);
+        }
+      }
+
+      function applyHostVariables(vars) {
+        if (!vars || typeof vars !== "object") return;
+        for (const [key, val] of Object.entries(vars)) {
+          if (key.startsWith("--") && typeof val === "string") {
+            document.documentElement.style.setProperty(key, val);
+          }
+        }
+      }
+
+      function notifySize() {
+        const height = Math.ceil(document.documentElement.scrollHeight);
+        try {
+          if (window.openai && typeof window.openai.notifyIntrinsicHeight === "function") {
+            window.openai.notifyIntrinsicHeight(height);
+          }
+        } catch (_) {}
+        if (state.hostReady && window.parent && window.parent !== window) {
+          window.parent.postMessage(
+            {
+              jsonrpc: "2.0",
+              method: "ui/notifications/size-changed",
+              params: { height },
+            },
+            "*"
+          );
+        }
+      }
+
+      function findChunk(chunkId) {
+        if (!state.data || !Array.isArray(state.data.citations)) return null;
+        return state.data.citations.find((c) => c.id === chunkId) || null;
+      }
+
+      function citeBadge(chunkId) {
+        if (!chunkId) return "";
+        return `<button type="button" class="cite-btn" data-cite-id="${esc(chunkId)}" title="Inspect cited passage [${esc(chunkId)}]">[${esc(chunkId)}]</button>`;
+      }
+
+      function renderSummaryPanel(data) {
+        const highlights = Array.isArray(data.highlights) ? data.highlights : [];
+        const sublinks = Array.isArray(data.crawledSources) ? data.crawledSources : [];
+        return `
+          <div class="tldr">
+            <div class="tldr-label">TL;DR</div>
+            <div>${esc(data.tldr || "No summary generated.")}</div>
+          </div>
+          ${
+            highlights.length
+              ? `<ul class="highlight-list">
+                  ${highlights
+                    .map(
+                      (item) => `
+                    <li class="highlight-item">
+                      <span class="section-tag">${esc(item.section || "Excerpt")}</span>
+                      <span>${esc(item.text)}${citeBadge(item.chunkId)}</span>
+                    </li>`
+                    )
+                    .join("")}
+                </ul>`
+              : `<div class="empty">No key takeaways extracted.</div>`
+          }
+          ${
+            sublinks.length
+              ? `<div class="sublinks">
+                  ${sublinks
+                    .map((u) => `<span class="sublink-chip" title="${esc(u)}">${esc(u)}</span>`)
+                    .join("")}
+                </div>`
+              : ""
+          }
+        `;
+      }
+
+      function renderConceptsPanel(data) {
+        const concepts = Array.isArray(data.keyConcepts) ? data.keyConcepts : [];
+        const filter = state.conceptFilter.trim().toLowerCase();
+        const visible = filter
+          ? concepts.filter(
+              (c) =>
+                (c.term || "").toLowerCase().includes(filter) ||
+                (c.definition || "").toLowerCase().includes(filter)
+            )
+          : concepts;
+
+        return `
+          <input
+            type="search"
+            class="search-input"
+            id="concept-filter"
+            placeholder="Filter concepts or definitions…"
+            value="${esc(state.conceptFilter)}"
+          />
+          ${
+            visible.length
+              ? `<div class="concept-grid">
+                  ${visible
+                    .map(
+                      (c) => `
+                    <article class="concept-card">
+                      <div class="concept-term">${esc(c.term)}${citeBadge(c.chunkId)}</div>
+                      <span class="section-tag">${esc(c.section || "Source")}</span>
+                      <p class="concept-def">${esc(c.definition)}</p>
+                    </article>`
+                    )
+                    .join("")}
+                </div>`
+              : `<div class="empty">No matching concepts found.</div>`
+          }
+        `;
+      }
+
+      function renderQuizPanel(data) {
+        const quiz = Array.isArray(data.quiz) ? data.quiz : [];
+        if (!quiz.length) {
+          return `<div class="empty">Not enough prose on this page to build a self-quiz.</div>`;
+        }
+
+        const answeredCount = Object.keys(state.answers).length;
+        const correctCount = quiz.reduce(
+          (acc, q) => acc + (state.answers[q.id] === q.correctIndex ? 1 : 0),
+          0
+        );
+
+        return `
+          <div class="quiz-head">
+            <span>Score: <strong>${correctCount}/${quiz.length}</strong> (${answeredCount} answered)</span>
+            <button type="button" class="btn-ghost" id="reset-quiz">Retake quiz</button>
+          </div>
+          ${quiz
+            .map((q, idx) => {
+              const chosen = state.answers[q.id];
+              const isAnswered = chosen !== undefined;
+              return `
+                <article class="quiz-card">
+                  <p class="quiz-q">${idx + 1}. ${esc(q.question)}</p>
+                  <div class="options">
+                    ${(q.options || [])
+                      .map((opt, optIdx) => {
+                        let cls = "opt-btn";
+                        if (isAnswered) {
+                          if (optIdx === q.correctIndex) cls += " correct";
+                          else if (optIdx === chosen) cls += " wrong";
+                        }
+                        return `<button type="button" class="${cls}" data-quiz-id="${esc(q.id)}" data-opt-idx="${optIdx}" ${isAnswered ? "disabled" : ""}>${esc(opt)}</button>`;
+                      })
+                      .join("")}
+                  </div>
+                  ${
+                    isAnswered
+                      ? `<div class="explanation">${chosen === q.correctIndex ? "Correct." : "Not quite."} ${esc(q.explanation)}${citeBadge(q.chunkId)}</div>`
+                      : ""
+                  }
+                </article>`;
+            })
+            .join("")}
+        `;
+      }
+
+      function renderCitationDrawer() {
+        const chunk = state.openCitationId ? findChunk(state.openCitationId) : null;
+        if (!chunk) return `<div class="citation-drawer" id="cite-drawer"></div>`;
+        return `
+          <aside class="citation-drawer open" id="cite-drawer" aria-label="Cited passage">
+            <div class="drawer-head">
+              <span>Citation [${esc(chunk.id)}] · ${esc(chunk.section)}</span>
+              <button type="button" class="btn-ghost" id="close-drawer">Close</button>
+            </div>
+            <div>${esc(chunk.text)}</div>
+            <div class="section-tag">${esc(chunk.url)}</div>
+          </aside>
+        `;
+      }
+
+      function canSendFollowUp() {
+        return Boolean(
+          (window.openai && typeof window.openai.sendFollowUpMessage === "function") ||
+            state.hostReady
+        );
+      }
+
+      function render() {
+        const root = document.getElementById("app");
+        const data = state.data;
+        if (!data) {
+          root.innerHTML = `<div class="empty">Waiting for study card data. Call <code>ingest_url</code> and <code>render_study_widget</code>.</div>`;
+          notifySize();
+          return;
+        }
+
+        const tabs = [
+          { id: "summary", label: "Executive Summary" },
+          { id: "concepts", label: "Key Concepts" },
+          { id: "quiz", label: "Interactive Self-Quiz" },
+        ];
+
+        const activeContent =
+          state.activeTab === "summary"
+            ? renderSummaryPanel(data)
+            : state.activeTab === "concepts"
+              ? renderConceptsPanel(data)
+              : renderQuizPanel(data);
+
+        root.innerHTML = `
+          <header class="header">
+            <div class="eyebrow">
+              <span class="domain-pill">${esc(data.domain || "web source")}</span>
+              <div class="meta-row">
+                <span>${esc(data.wordCount || 0)} words</span>
+                <span>·</span>
+                <span>${esc(data.readingMinutes || 1)} min read</span>
+                <span>·</span>
+                <span>${esc(data.chunkCount || 0)} cited chunks</span>
+              </div>
+            </div>
+            <h1 class="title">${esc(data.title || data.url)}</h1>
+          </header>
+
+          <div class="tabs" role="tablist" aria-label="Study card views">
+            ${tabs
+              .map(
+                (t) => `
+              <button
+                type="button"
+                role="tab"
+                class="tab-btn"
+                id="tab-${t.id}"
+                data-tab="${t.id}"
+                aria-selected="${state.activeTab === t.id ? "true" : "false"}"
+                aria-controls="panel-${t.id}"
+              >${esc(t.label)}</button>`
+              )
+              .join("")}
+          </div>
+
+          <section class="panel active" role="tabpanel" id="panel-${state.activeTab}" aria-labelledby="tab-${state.activeTab}">
+            ${activeContent}
+          </section>
+
+          ${renderCitationDrawer()}
+
+          <footer class="footer">
+            <span>Grounded strictly in numbered source passages</span>
+            ${
+              canSendFollowUp()
+                ? `<button type="button" class="btn-ghost" id="ask-followup">Ask grounded follow-up</button>`
+                : ""
+            }
+          </footer>
+        `;
+
+        bindEvents();
+        notifySize();
+      }
+
+      function bindEvents() {
+        document.querySelectorAll("[data-tab]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.activeTab = btn.getAttribute("data-tab");
+            render();
+          });
+        });
+
+        document.querySelectorAll("[data-cite-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cid = Number(btn.getAttribute("data-cite-id"));
+            state.openCitationId = state.openCitationId === cid ? null : cid;
+            render();
+          });
+        });
+
+        const closeDrawer = document.getElementById("close-drawer");
+        if (closeDrawer) {
+          closeDrawer.addEventListener("click", () => {
+            state.openCitationId = null;
+            render();
+          });
+        }
+
+        const filterInput = document.getElementById("concept-filter");
+        if (filterInput) {
+          filterInput.addEventListener("input", (event) => {
+            const cursor = event.target.selectionStart;
+            state.conceptFilter = event.target.value;
+            render();
+            const refreshed = document.getElementById("concept-filter");
+            if (refreshed) {
+              refreshed.focus();
+              refreshed.setSelectionRange(cursor, cursor);
+            }
+          });
+        }
+
+        document.querySelectorAll("[data-quiz-id]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const qid = btn.getAttribute("data-quiz-id");
+            const optIdx = Number(btn.getAttribute("data-opt-idx"));
+            state.answers[qid] = optIdx;
+            render();
+          });
+        });
+
+        const resetBtn = document.getElementById("reset-quiz");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            state.answers = {};
+            render();
+          });
+        }
+
+        const followUpBtn = document.getElementById("ask-followup");
+        if (followUpBtn && state.data) {
+          followUpBtn.addEventListener("click", () => {
+            const prompt = `Using only the ingested chunks from ${state.data.url}, explain the 3 most important takeaways with inline [n] citations.`;
+            if (window.openai && typeof window.openai.sendFollowUpMessage === "function") {
+              window.openai.sendFollowUpMessage({ prompt });
+            } else if (state.hostReady && window.parent && window.parent !== window) {
+              window.parent.postMessage(
+                {
+                  jsonrpc: "2.0",
+                  id: state.hostRequestId++,
+                  method: "ui/message",
+                  params: {
+                    role: "user",
+                    content: [{ type: "text", text: prompt }],
+                  },
+                },
+                "*"
+              );
+            }
+          });
+        }
+      }
+
+      function hydrate(payload) {
+        if (!payload || typeof payload !== "object") return;
+        const candidate = payload.structuredContent || payload;
+        if (candidate && (candidate.title || candidate.url || candidate.tldr)) {
+          state.data = candidate;
+          state.answers = {};
+          state.openCitationId = null;
+          render();
+        }
+      }
+
+      // 1. OpenAI Apps SDK bridge (window.openai.toolOutput + theme globals).
+      if (window.openai) {
+        if (window.openai.theme) applyTheme(window.openai.theme);
+        if (window.openai.toolOutput) hydrate(window.openai.toolOutput);
+      }
+
+      window.addEventListener("openai:set_globals", (event) => {
+        const globals = event.detail && event.detail.globals;
+        if (!globals) return;
+        if (globals.theme) applyTheme(globals.theme);
+        if (globals.toolOutput) hydrate(globals.toolOutput);
+      });
+
+      // 2. MCP Apps JSON-RPC postMessage bridge (SEP-1865).
+      window.addEventListener("message", (event) => {
+        const msg = event.data;
+        if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+
+        if (msg.id === 0 && msg.result && msg.result.hostContext) {
+          state.hostReady = true;
+          const ctx = msg.result.hostContext;
+          if (ctx.theme) applyTheme(ctx.theme);
+          if (ctx.styles && ctx.styles.variables) applyHostVariables(ctx.styles.variables);
+          window.parent.postMessage(
+            { jsonrpc: "2.0", method: "ui/notifications/initialized" },
+            "*"
+          );
+          render();
+          return;
+        }
+
+        if (msg.method === "ui/notifications/tool-result" && msg.params) {
+          hydrate(msg.params);
+        } else if (msg.method === "ui/notifications/host-context-changed" && msg.params) {
+          if (msg.params.theme) applyTheme(msg.params.theme);
+          if (msg.params.styles && msg.params.styles.variables) {
+            applyHostVariables(msg.params.styles.variables);
+          }
+        }
+      });
+
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          {
+            jsonrpc: "2.0",
+            id: 0,
+            method: "ui/initialize",
+            params: {
+              appInfo: { name: "web-notebook-mcp", version: "1.0.0" },
+              appCapabilities: {},
+              protocolVersion: "2026-01-26",
+            },
+          },
+          "*"
+        );
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

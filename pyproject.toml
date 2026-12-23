@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "web-notebook-mcp"
+version = "1.0.0"
+description = "Grounded webpage learning, inline [n] citations, and interactive MCP Apps study cards for ChatGPT, Claude, DeepSeek, and Hugging Face."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Yusuf (EthYusuf)", url = "https://github.com/EthYusuf" }]
+requires-python = ">=3.11"
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "rag",
+    "citations",
+    "chatgpt",
+    "claude",
+    "deepseek",
+    "huggingface",
+    "study-card",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "mcp[cli]>=2.4.0,<3.0.0",
+    "openai-mcp-extensions>=0.3.0,<1.0.0",
+    "httpx>=0.28.0,<1.0.0",
+    "beautifulsoup4>=4.12.0,<5.0.0",
+    "uvicorn>=0.30.0,<1.0.0",
+]
+
+[project.optional-dependencies]
+deepseek = ["openai>=1.50.0,<4.0.0"]
+huggingface = ["huggingface-hub>=0.28.0,<3.0.0"]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.6.0",
+    "nbformat>=5.10.0",
+]
+
+[project.scripts]
+web-notebook-mcp = "server:main"
+
+[project.urls]
+Homepage = "https://github.com/EthYusuf/web-notebook-mcp"
+Repository = "https://github.com/EthYusuf/web-notebook-mcp"
+Issues = "https://github.com/EthYusuf/web-notebook-mcp/issues"
+
+[tool.setuptools]
+py-modules = ["server", "extractor"]
+include-package-data = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
