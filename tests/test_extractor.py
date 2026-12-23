@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import socket
+from collections.abc import AsyncIterator
+
+import httpx
 import pytest
 
+import extractor
 from extractor import (
+    MAX_REDIRECTS,
+    MAX_RESPONSE_BYTES,
     NotebookStore,
     _validate_public_host,
     extract_sublinks,
+    fetch_html,
     normalize_url,
     parse_html_to_sections,
 )
@@ -74,11 +82,144 @@ def test_normalize_url_rejects_non_http_schemes(bad_url: str) -> None:
         "http://169.254.169.254/latest/meta-data/",
         "http://192.168.1.10/",
         "http://[::1]/",
+        "http://224.0.0.1/",
+        "http://[ff02::1]/",
+        "http://[4000::1]/",
     ],
 )
 async def test_validate_public_host_blocks_ssrf_targets(blocked_url: str) -> None:
     with pytest.raises(ValueError, match="Refusing to fetch"):
         await _validate_public_host(blocked_url)
+
+
+@pytest.mark.asyncio
+async def test_validate_public_host_blocks_dns_resolving_to_private_ip(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fake_getaddrinfo(_host: str, _port: int, type: int = 0):
+        return [(socket.AF_INET, type, 0, "", ("10.0.0.5", 80))]
+
+    monkeypatch.setattr(extractor.socket, "getaddrinfo", fake_getaddrinfo)
+    with pytest.raises(ValueError, match="non-public IP address"):
+        await _validate_public_host("https://evil.example.test/page")
+
+
+class _FakeStreamResponse:
+    def __init__(
+        self,
+        *,
+        status_code: int = 200,
+        headers: dict[str, str] | None = None,
+        chunks: list[bytes] | None = None,
+        encoding: str = "utf-8",
+    ) -> None:
+        self.status_code = status_code
+        self.headers = headers or {}
+        self._chunks = chunks or []
+        self.encoding = encoding
+
+    @property
+    def is_redirect(self) -> bool:
+        return self.status_code in {301, 302, 303, 307, 308}
+
+    def raise_for_status(self) -> None:
+        if self.status_code >= 400:
+            raise httpx.HTTPStatusError("error", request=None, response=None)  # type: ignore[arg-type]
+
+    async def __aenter__(self) -> _FakeStreamResponse:
+        return self
+
+    async def __aexit__(self, *_args: object) -> None:
+        return None
+
+    async def aiter_bytes(self) -> AsyncIterator[bytes]:
+        for chunk in self._chunks:
+            yield chunk
+
+
+def _make_fake_async_client(handler):
+    class _FakeAsyncClient:
+        def __init__(self, **_kwargs: object) -> None:
+            pass
+
+        async def __aenter__(self) -> _FakeAsyncClient:
+            return self
+
+        async def __aexit__(self, *_args: object) -> None:
+            return None
+
+        def stream(self, method: str, url: str) -> _FakeStreamResponse:
+            return handler(method, url)
+
+    return _FakeAsyncClient
+
+
+@pytest.mark.asyncio
+async def test_fetch_html_blocks_redirect_to_private_ip(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_validate(url: str) -> None:
+        if "127.0.0.1" in url:
+            raise ValueError("Refusing to fetch non-public IP address: 127.0.0.1")
+
+    def handler(_method: str, url: str) -> _FakeStreamResponse:
+        return _FakeStreamResponse(
+            status_code=302,
+            headers={"location": "http://127.0.0.1/secret"},
+        )
+
+    monkeypatch.setattr(extractor, "_validate_public_host", fake_validate)
+    monkeypatch.setattr(extractor.httpx, "AsyncClient", _make_fake_async_client(handler))
+    with pytest.raises(ValueError, match="Refusing to fetch"):
+        await fetch_html("https://public.example/start")
+
+
+@pytest.mark.asyncio
+async def test_fetch_html_enforces_max_redirects(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def allow_all(_url: str) -> None:
+        return None
+
+    def handler(_method: str, url: str) -> _FakeStreamResponse:
+        return _FakeStreamResponse(status_code=302, headers={"location": url + "x"})
+
+    monkeypatch.setattr(extractor, "_validate_public_host", allow_all)
+    monkeypatch.setattr(extractor.httpx, "AsyncClient", _make_fake_async_client(handler))
+    with pytest.raises(ValueError, match=f"maximum redirect limit \\({MAX_REDIRECTS}\\)"):
+        await fetch_html("https://public.example/loop")
+
+
+@pytest.mark.asyncio
+async def test_fetch_html_rejects_disallowed_content_type(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def allow_all(_url: str) -> None:
+        return None
+
+    def handler(_method: str, _url: str) -> _FakeStreamResponse:
+        return _FakeStreamResponse(
+            status_code=200,
+            headers={"content-type": "application/octet-stream"},
+            chunks=[b"binary"],
+        )
+
+    monkeypatch.setattr(extractor, "_validate_public_host", allow_all)
+    monkeypatch.setattr(extractor.httpx, "AsyncClient", _make_fake_async_client(handler))
+    with pytest.raises(ValueError, match="Unsupported content type"):
+        await fetch_html("https://public.example/file.bin")
+
+
+@pytest.mark.asyncio
+async def test_fetch_html_enforces_byte_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def allow_all(_url: str) -> None:
+        return None
+
+    def handler(_method: str, _url: str) -> _FakeStreamResponse:
+        return _FakeStreamResponse(
+            status_code=200,
+            headers={"content-type": "text/html"},
+            chunks=[b"a" * (MAX_RESPONSE_BYTES + 1)],
+        )
+
+    monkeypatch.setattr(extractor, "_validate_public_host", allow_all)
+    monkeypatch.setattr(extractor.httpx, "AsyncClient", _make_fake_async_client(handler))
+    with pytest.raises(ValueError, match="exceeded the 2 MiB limit"):
+        await fetch_html("https://public.example/huge")
 
 
 def test_parse_html_strips_boilerplate_and_extracts_sections() -> None:

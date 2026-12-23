@@ -817,8 +817,11 @@
         if (globals.toolOutput) hydrate(globals.toolOutput);
       });
 
-      // 2. MCP Apps JSON-RPC postMessage bridge (SEP-1865).
+      // 2. MCP Apps JSON-RPC postMessage bridge (SEP-1865 / 2026-01-26).
       window.addEventListener("message", (event) => {
+        if (window.parent && window.parent !== window && event.source !== window.parent) {
+          return;
+        }
         const msg = event.data;
         if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
 

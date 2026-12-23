@@ -242,7 +242,15 @@ def _clean_text(text: str) -> str:
 
 def _is_public_ip(ip_text: str) -> bool:
     addr = ipaddress.ip_address(ip_text)
-    return addr.is_global
+    return (
+        addr.is_global
+        and not addr.is_multicast
+        and not addr.is_reserved
+        and not addr.is_private
+        and not addr.is_loopback
+        and not addr.is_link_local
+        and not addr.is_unspecified
+    )
 
 
 async def _validate_public_host(url: str) -> None:
