@@ -1,6 +1,5 @@
 # web-notebook-mcp
 
-[![CI](https://github.com/EthYusuf/web-notebook-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/EthYusuf/web-notebook-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](pyproject.toml)
 
