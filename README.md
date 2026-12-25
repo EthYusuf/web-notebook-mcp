@@ -3,6 +3,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](pyproject.toml)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ethyusuf-web-notebook-mcp-f9b75a90/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ethyusuf-web-notebook-mcp-f9b75a90)
+
 <p align="center">
   <img src="assets/logo.svg" alt="web-notebook-mcp logo" width="88" height="88" />
 </p>
